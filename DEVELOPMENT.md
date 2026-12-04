@@ -12,8 +12,11 @@ For a new changelog date:
 
 Add a change log entry in `CHANGELOG`
 
-Now build the debian package:
+Now build all packages:
 
-    ./build-deb.sh
+    ./build-all.sh
 
 Now tag the version and create a new release on GitHub
+
+    git tag --sign -a vx.x.x -m "Release vx.x.x"
+    git push --follow-tags
