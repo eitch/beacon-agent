@@ -83,7 +83,8 @@ class DockerReader:
         projects = {}
 
         for container in containers:
-            if container.get('Names') in self.ignored_containers:
+            container_name = container.get('Names')
+            if container_name in self.ignored_containers:
                 logging.debug(f"Ignoring Docker container: {container.get('Names')}")
                 continue
 
@@ -91,7 +92,12 @@ class DockerReader:
             labels = self._parse_docker_labels(container.get('Labels', {}))
             compose_project = labels.get('com.docker.compose.project')
             if not compose_project:
-                compose_project = container['Names'].split("_")[0]  # Guessing from container name
+                compose_project = container_name.split("_")[0]  # Guessing from container name
+
+            qualified_name = f"{compose_project}:{container_name}"
+            if qualified_name in self.ignored_containers:
+                logging.debug(f"Ignoring Docker container: {qualified_name}")
+                continue
 
             # Collect container details
             container_details = {
@@ -99,7 +105,7 @@ class DockerReader:
                 'image': container['Image'],
                 'state': container['State'],
                 'status': container['Status'],
-                'name': container['Names'],
+                'name': container_name,
                 'labels': labels
             }
 
@@ -116,29 +122,40 @@ class DockerReader:
         Parse the Docker labels string into a dictionary.
 
         Args:
-            label_str (str): The Docker labels string (comma-separated key-value pairs).
+            label_str (str): The Docker labels string (comma-separated labels).
 
         Returns:
             dict: Parsed labels as a dictionary.
         """
 
-        # before we can do such splitting, we need to fix broken labels:
-        label_str = label_str.replace(", ", " ")
-
-        # Split the string by commas to get individual key-value pairs
         if not label_str:
-            logging.warning(f"No Docker labels string provided: {label_str}")
             return {}
+
+        if not isinstance(label_str, str):
+            logging.warning(f"Invalid Docker labels string: {label_str}")
+            return {}
+
+        # Split on commas, treating fragments without '=' as part of the preceding value.
         label_pairs = label_str.split(',')
 
-        # Create a dictionary from the key-value pairs
         labels_dict = {}
+        current_key = None
         for pair in label_pairs:
             if "=" not in pair:
+                if current_key is not None:
+                    labels_dict[current_key] += "," + pair
+                    continue
                 logging.warning(f"Invalid Docker label: {pair}")
                 continue
-            key, value = pair.split('=', 1)  # Split each pair at the first '=' sign
+
+            key, value = pair.split('=', 1)
+            key = key.strip()
+            if not key:
+                logging.warning(f"Invalid Docker label: {pair}")
+                current_key = None
+                continue
             labels_dict[key] = value
+            current_key = key
 
         return labels_dict
 
