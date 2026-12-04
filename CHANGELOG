@@ -1,3 +1,9 @@
+beacon-agent (0.2.6) stable; urgency=low
+
+  * Allow ignoring of docker containers
+
+ -- Robert von Burg <eitch@eitchnet.ch>  Fri, 04 Dec 2026 08:55:19 +0000
+
 beacon-agent (0.2.5) stable; urgency=low
 
   * Allow ignoring of VMs or containers not running.

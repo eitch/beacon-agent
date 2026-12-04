@@ -12,7 +12,8 @@
     "enabled": true
   },
   "docker": {
-    "enabled": true
+    "enabled": true,
+    "ignored_containers": []
   },
   "proxmox": {
     "enabled": true,

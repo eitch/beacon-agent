@@ -39,7 +39,8 @@ Configure your `config.json`, by updating the relevant fields:
         "enabled": true
       },
       "docker": {
-        "enabled": true
+        "enabled": true,
+        "ignored_containers": []
       },
       "proxmox": {
         "enabled": true,
@@ -49,6 +50,8 @@ Configure your `config.json`, by updating the relevant fields:
     }
 
 Currently `api_type` can be one of `UptimeKuma` or `Simulated`.
+
+Docker containers whose names appear in `docker.ignored_containers` are excluded from monitoring. Names are matched exactly and are case-sensitive; the default empty list keeps all containers.
 
 To disable a reader, simply delete the section in the config file, or set `enabled` to `false`.
 

@@ -11,6 +11,8 @@ class DockerReader:
         if not self.enabled:
             return
 
+        self.ignored_containers = config.get_config_value(["docker", "ignored_containers"], default=[])
+
         if shutil.which("docker") is None:
             logging.error("docker command is not available. Docker reading disabled!")
             self.enabled = False
@@ -81,6 +83,10 @@ class DockerReader:
         projects = {}
 
         for container in containers:
+            if container.get('Names') in self.ignored_containers:
+                logging.debug(f"Ignoring Docker container: {container.get('Names')}")
+                continue
+
             # Docker Compose projects usually have the project name as a label or part of the container name
             labels = self._parse_docker_labels(container.get('Labels', {}))
             compose_project = labels.get('com.docker.compose.project')
