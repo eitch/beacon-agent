@@ -21,15 +21,15 @@ echo -e "INFO: Copying files..."
 mkdir -p "${TARGET}/usr/share/doc/${PACKAGE_NAME}/"
 mkdir -p "${TARGET}/usr/share/man/man1/"
 mkdir -p "${TARGET}/usr/bin/"
-mkdir -p "${TARGET}/lib/systemd/system"
+mkdir -p "${TARGET}/usr/lib/systemd/system"
 mkdir -p "${TARGET}/usr/lib/python3/dist-packages/${PROGRAM_NAME}/"
 cp -r DEBIAN "${TARGET}/DEBIAN"
-cp SYSTEMD/* "${TARGET}/lib/systemd/system/"
+cp SYSTEMD/* "${TARGET}/usr/lib/systemd/system/"
 cp "beacon_agent_main.py" "${TARGET}/usr/bin/${PACKAGE_NAME}"
 cp -r "${MODULE_NAME}" "${TARGET}/usr/lib/python3/dist-packages/"
 
 sed -i "s/__VERSION__/${VERSION}/" "${TARGET}/DEBIAN/control"
-sed -i "s/__VERSION__/${VERSION}/" "${TARGET}/lib/systemd/system/${PACKAGE_NAME}.service"
+sed -i "s/__VERSION__/${VERSION}/" "${TARGET}/usr/lib/systemd/system/${PACKAGE_NAME}.service"
 find "${TARGET}" -type d -name '__pycache__' -exec rm -rf {} +
 
 # generate man pages
@@ -56,11 +56,19 @@ dpkg-deb -Zgzip --root-owner-group --build ${PACKAGE_NAME}
 mv "${PACKAGE_NAME}.deb" "${PACKAGE_NAME}-${VERSION}.deb"
 
 # and validate the package
-if which lintian > /dev/null ; then
+PACKAGE_PATH="${DIST}/${PACKAGE_NAME}-${VERSION}.deb"
+if command -v lintian > /dev/null 2>&1; then
   echo -e "INFO: Now running lintian..."
-  lintian --fail-on error,warning -i "${PACKAGE_NAME}-${VERSION}.deb"
+  lintian --fail-on error,warning -i "${PACKAGE_PATH}"
 else
-  echo -e "WARN: lintian not available, ignoring."
+  if ! command -v docker > /dev/null 2>&1; then
+    echo "ERROR: lintian is not installed and Docker is not available; cannot validate Debian package." >&2
+    exit 1
+  fi
+
+  echo -e "INFO: lintian not installed; running it in a Debian Docker container..."
+  docker run --rm --volume "${PACKAGE_PATH}:/package.deb:ro" debian:stable-slim \
+    sh -ec 'apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends lintian && lintian --fail-on error,warning -i /package.deb'
 fi
 
 echo "INFO: Successfully built ${PACKAGE_NAME}-${VERSION}.deb"
