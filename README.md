@@ -51,7 +51,7 @@ Configure your `config.json`, by updating the relevant fields:
 
 Currently `api_type` can be one of `UptimeKuma` or `Simulated`.
 
-Docker containers whose names appear in `docker.ignored_containers` are excluded from monitoring. Names are matched exactly and are case-sensitive; the default empty list keeps all containers.
+Docker containers whose names appear in `docker.ignored_containers` are excluded from monitoring. Entries can be either a container name (for example, `intruvia-prepare-state-1`) or a project-qualified name (for example, `intruvia:intruvia-prepare-state-1`, matching the Kuma alert format). Matching is exact and case-sensitive; the default empty list keeps all containers.
 
 To disable a reader, simply delete the section in the config file, or set `enabled` to `false`.
 
