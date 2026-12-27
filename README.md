@@ -63,6 +63,16 @@ After modifying the file, restart the systemd service:
 # Installation
 
 ## Debian systems
+### Install the latest GitHub release
+Install the package dependencies first:
+
+    sudo apt install python3-requests python3-psutil
+
+Then download and install the latest release package:
+
+    tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/eitch/beacon-agent/releases/latest) && tag=${tag##*/tag/} && curl -fL "https://github.com/eitch/beacon-agent/releases/download/${tag}/beacon-agent-${tag#v}.deb" -o "beacon-agent-${tag#v}.deb" && sudo dpkg -i "beacon-agent-${tag#v}.deb"
+
+### Build from source
 Build debian package:
 
     ./build-deb.sh
@@ -82,6 +92,14 @@ To uninstall the agent, use the following command:
     sudo dpkg --remove beacon-agent
 
 ## Non-Debian systems, using systemd
+### Synology NAS (DSM 7.x)
+Ensure Python 3, the `requests` and `psutil` Python modules, and systemd are available. This downloads the latest release, installs it under `/usr/local/lib`, and copies the example configuration only if no `config.json` exists, preserving your configuration on upgrades:
+
+    tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/eitch/beacon-agent/releases/latest) && tag=${tag##*/tag/} && curl -fL "https://github.com/eitch/beacon-agent/releases/download/${tag}/beacon-agent-${tag#v}.tar.gz" -o "/tmp/beacon-agent-${tag#v}.tar.gz" && sudo tar -xzf "/tmp/beacon-agent-${tag#v}.tar.gz" -C /usr/local/lib && if [ ! -e /usr/local/lib/beacon-agent/config.json ]; then sudo cp /usr/local/lib/beacon-agent/example_config.json /usr/local/lib/beacon-agent/config.json; fi && sudo /usr/local/lib/beacon-agent/install_systemd.sh
+
+Edit `/usr/local/lib/beacon-agent/config.json` for your system, then restart the service with `sudo systemctl restart beacon-agent.service`.
+
+### Build tarball from source
 Build tarball:
 
     ./build-dist.sh
