@@ -18,7 +18,7 @@ class PostinstTests(unittest.TestCase):
         self.bin_dir.mkdir()
         self.config_dir = self.root / "etc/beacon-agent"
         self.config_file = self.config_dir / "config.json"
-        self.example_config = self.root / "usr/share/doc/beacon-agent/example_config.json"
+        self.example_config = self.root / "usr/share/beacon-agent/example_config.json"
         self.python_package_dir = self.root / "usr/lib/python3/dist-packages/beacon_agent"
         self.systemd_run_dir = self.root / "run/systemd/system"
         self.systemd_run_dir.mkdir(parents=True)
@@ -30,7 +30,7 @@ class PostinstTests(unittest.TestCase):
         script = POSTINST.read_text(encoding="utf-8")
         replacements = {
             'CONFIG_DIR="/etc/beacon-agent"': f"CONFIG_DIR={shlex.quote(str(self.config_dir))}",
-            'EXAMPLE_CONFIG="/usr/share/doc/beacon-agent/example_config.json"': (
+            'EXAMPLE_CONFIG="/usr/share/beacon-agent/example_config.json"': (
                 f"EXAMPLE_CONFIG={shlex.quote(str(self.example_config))}"
             ),
             'PYTHON_PACKAGE_DIR="/usr/lib/python3/dist-packages/beacon_agent/"': (
@@ -113,6 +113,7 @@ printf 'deb-systemd-invoke %s config=%s\\n' "$*" "$config_state" >> "$POSTINST_T
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.config_file.read_text(encoding="utf-8"), self.example_contents)
         self.assertEqual(self.config_file.stat().st_mode & 0o777, 0o600)
+        self.assertFalse((self.root / "usr/share/doc").exists())
         lines = self._log_lines()
         self.assertTrue(any(line.startswith("python3 -m compileall ") for line in lines))
         self.assertIn("deb-systemd-invoke start beacon-agent.service config=present", lines)

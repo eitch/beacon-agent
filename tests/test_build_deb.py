@@ -50,7 +50,6 @@ printf '%s\\n' "$*" >> "$BUILD_DEB_TEST_LOG"
             "Description: Test package\n",
             encoding="utf-8",
         )
-        (self.project / "DEBIAN/preinst").write_text("#!/bin/sh\n", encoding="utf-8")
         (self.project / "DEBIAN/postinst").write_text("#!/bin/sh\n", encoding="utf-8")
         (self.project / "SYSTEMD/beacon-agent.service").write_text(
             "Description=Beacon Agent __VERSION__\n", encoding="utf-8"
@@ -201,6 +200,10 @@ exit {exit_code}
             "Description=Beacon Agent 1.2.3\n",
             service.read_text(encoding="utf-8"),
         )
+        example_config = extracted / "usr/share/beacon-agent/example_config.json"
+        self.assertEqual("test input\n", example_config.read_text(encoding="utf-8"))
+        shutil.rmtree(extracted / "usr/share/doc")
+        self.assertTrue(example_config.is_file())
         self.assertFalse((extracted / "lib").exists())
 
 

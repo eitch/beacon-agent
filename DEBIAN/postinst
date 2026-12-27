@@ -2,7 +2,7 @@
 
 CONFIG_DIR="/etc/beacon-agent"
 CONFIG_FILE="${CONFIG_DIR}/config.json"
-EXAMPLE_CONFIG="/usr/share/doc/beacon-agent/example_config.json"
+EXAMPLE_CONFIG="/usr/share/beacon-agent/example_config.json"
 PYTHON_PACKAGE_DIR="/usr/lib/python3/dist-packages/beacon_agent/"
 SYSTEMD_RUN_DIR="/run/systemd/system"
 

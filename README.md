@@ -72,7 +72,15 @@ Then download and install the latest release package:
 
     tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/eitch/beacon-agent/releases/latest) && tag=${tag##*/tag/} && curl -fL "https://github.com/eitch/beacon-agent/releases/download/${tag}/beacon-agent-${tag#v}.deb" -o "beacon-agent-${tag#v}.deb" && sudo dpkg -i "beacon-agent-${tag#v}.deb"
 
-If an older package left `dpkg` in a failed configuration state, install the fixed package again and then run `sudo dpkg --configure -a`. The installer creates `config.json` when it is missing, but preserves an existing config and its permissions. A dangling symlink or a config path that is not a regular file is left untouched and prevents the service from starting; repair the link or path, then run `sudo dpkg --configure -a` and restart `beacon-agent.service`.
+If installing `beacon-agent-0.2.9.deb` failed because `/usr/share/doc` is excluded or missing, and that package is still in the current directory, restore its example file and complete configuration before installing the fixed release:
+
+    tmp=$(mktemp -d)
+    dpkg-deb -x beacon-agent-0.2.9.deb "$tmp"
+    sudo install -D -m 0644 "$tmp/usr/share/doc/beacon-agent/example_config.json" /usr/share/doc/beacon-agent/example_config.json
+    rm -r "$tmp"
+    sudo dpkg --configure -a
+
+This restores only the packaged example; it does not overwrite `/etc/beacon-agent/config.json`. New packages also include the example under `/usr/share/beacon-agent`, so setup does not depend on documentation being installed. The installer creates `config.json` when it is missing, but preserves an existing config and its permissions. A dangling symlink or a config path that is not a regular file is left untouched and prevents the service from starting; repair the link or path, then run `sudo dpkg --configure -a` and restart `beacon-agent.service`.
 
 ### Build from source
 Build debian package:

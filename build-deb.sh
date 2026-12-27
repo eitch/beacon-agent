@@ -19,6 +19,7 @@ mkdir -p "${TARGET}"
 # copy files
 echo -e "INFO: Copying files..."
 mkdir -p "${TARGET}/usr/share/doc/${PACKAGE_NAME}/"
+mkdir -p "${TARGET}/usr/share/${PACKAGE_NAME}/"
 mkdir -p "${TARGET}/usr/share/man/man1/"
 mkdir -p "${TARGET}/usr/bin/"
 mkdir -p "${TARGET}/usr/lib/systemd/system"
@@ -40,13 +41,17 @@ cat MANPAGE | sed "s/__VERSION__/${VERSION}/" | sed "s/__DATE__/${DATE}/" | gzip
 
 # copy example config
 cp "${SOURCE_DIR}/example_config.json" "${TARGET}/usr/share/doc/${PACKAGE_NAME}"
+cp "${SOURCE_DIR}/example_config.json" "${TARGET}/usr/share/${PACKAGE_NAME}/"
 
 # fix permissions
 echo -e "INFO: Setting permissions..."
 find "${TARGET}/" -type d -exec chmod 0755 {} +
 find "${TARGET}/" -type f -exec chmod 0644 {} +
-chmod 0755 "${TARGET}/DEBIAN/"pre*
-chmod 0755 "${TARGET}/DEBIAN/"post*
+for script in preinst postinst prerm postrm; do
+  if [ -f "${TARGET}/DEBIAN/${script}" ]; then
+    chmod 0755 "${TARGET}/DEBIAN/${script}"
+  fi
+done
 chmod 0755 "${TARGET}/usr/bin/"*
 
 # now build package
