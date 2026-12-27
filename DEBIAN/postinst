@@ -1,44 +1,61 @@
 #!/bin/bash -e
 
 CONFIG_DIR="/etc/beacon-agent"
+CONFIG_FILE="${CONFIG_DIR}/config.json"
+EXAMPLE_CONFIG="/usr/share/doc/beacon-agent/example_config.json"
+PYTHON_PACKAGE_DIR="/usr/lib/python3/dist-packages/beacon_agent/"
+SYSTEMD_RUN_DIR="/run/systemd/system"
 
-if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
+python3 -m compileall "$PYTHON_PACKAGE_DIR"
+
+if [ ! -d "$CONFIG_DIR" ]; then
+	mkdir -p "$CONFIG_DIR"
+	echo "Configuration directory created at $CONFIG_DIR"
+else
+	echo "Configuration directory already exists at $CONFIG_DIR"
+fi
+
+CONFIGURATION_READY=true
+if [ -L "$CONFIG_FILE" ]; then
+	if [ -f "$CONFIG_FILE" ]; then
+		echo "Configuration file already exists at $CONFIG_FILE"
+	else
+		echo "Warning: configuration path $CONFIG_FILE is a dangling or invalid symlink; service will not be started" >&2
+		CONFIGURATION_READY=false
+	fi
+elif [ -e "$CONFIG_FILE" ]; then
+	if [ -f "$CONFIG_FILE" ]; then
+		echo "Configuration file already exists at $CONFIG_FILE"
+	else
+		echo "Warning: configuration path $CONFIG_FILE is not a regular file; service will not be started" >&2
+		CONFIGURATION_READY=false
+	fi
+else
+	cp "$EXAMPLE_CONFIG" "$CONFIG_FILE"
+	chmod 600 "$CONFIG_FILE"
+	echo "Configuration created at $CONFIG_FILE"
+fi
+
+if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ]; then
 	deb-systemd-helper unmask 'beacon-agent.service' >/dev/null || true
 	if deb-systemd-helper --quiet was-enabled 'beacon-agent.service'; then
 		deb-systemd-helper enable 'beacon-agent.service' >/dev/null || true
 	else
 		deb-systemd-helper update-state 'beacon-agent.service' >/dev/null || true
 	fi
-fi
 
-if [ "$1" = "configure" ] || [ "$1" = "abort-upgrade" ] || [ "$1" = "abort-deconfigure" ] || [ "$1" = "abort-remove" ] ; then
-	if [ -d /run/systemd/system ]; then
+	if [ -d "$SYSTEMD_RUN_DIR" ]; then
 		systemctl --system daemon-reload >/dev/null || true
-		if [ -n "$2" ]; then
-			_dh_action=restart
-		else
-			_dh_action=start
+		if [ "$CONFIGURATION_READY" = true ]; then
+			if [ -n "$2" ]; then
+				_dh_action=restart
+			else
+				_dh_action=start
+			fi
+			deb-systemd-invoke $_dh_action 'beacon-agent.service' >/dev/null || true
 		fi
-		deb-systemd-invoke $_dh_action 'beacon-agent.service' >/dev/null || true
 	fi
 fi
-
-python3 -m compileall /usr/lib/python3/dist-packages/beacon-agent/
-
-# Check if the configuration directory exists, if not create it
-if [ ! -d "$CONFIG_DIR" ]; then
-    mkdir -p "$CONFIG_DIR"
-    cp /usr/share/doc/beacon-agent/example_config.json "${CONFIG_DIR}/config.json"
-    echo "Configuration created at $CONFIG_DIR"
-else
-    echo "Configuration directory already exists at $CONFIG_DIR"
-fi
-
-# Set the appropriate ownership and permissions
-chown root:root "$CONFIG_DIR"
-chown root:root "${CONFIG_DIR}/config.json"
-chmod 755 "$CONFIG_DIR"
-chmod 755 "${CONFIG_DIR}/config.json"
 
 
 exit 0

@@ -72,6 +72,8 @@ Then download and install the latest release package:
 
     tag=$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/eitch/beacon-agent/releases/latest) && tag=${tag##*/tag/} && curl -fL "https://github.com/eitch/beacon-agent/releases/download/${tag}/beacon-agent-${tag#v}.deb" -o "beacon-agent-${tag#v}.deb" && sudo dpkg -i "beacon-agent-${tag#v}.deb"
 
+If an older package left `dpkg` in a failed configuration state, install the fixed package again and then run `sudo dpkg --configure -a`. The installer creates `config.json` when it is missing, but preserves an existing config and its permissions. A dangling symlink or a config path that is not a regular file is left untouched and prevents the service from starting; repair the link or path, then run `sudo dpkg --configure -a` and restart `beacon-agent.service`.
+
 ### Build from source
 Build debian package:
 
