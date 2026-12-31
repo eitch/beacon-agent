@@ -95,6 +95,9 @@ class BeaconAgent:
             f"Most filled file system is mounted on {most_filled_fs['mount_point']} at {most_filled_fs['used_percent']}% used")
 
         error_msg = []
+        reboot_required = self.metrics.get('reboot_required', False)
+        if reboot_required:
+            logging.warning("Host requires a reboot")
 
         disks_with_critical_warnings = []
         if 'smart_monitor_data' in self.metrics:
@@ -156,6 +159,7 @@ class BeaconAgent:
                 memory_threshold > self.notify_threshold_percent or
                 disk_threshold > self.notify_threshold_percent or
                 security_upgrade_count > 0 or
+                reboot_required or
                 disks_with_critical_warnings or missing_disks or
                 containers_not_running or
                 vms_not_running or lxc_not_running), error_msg
@@ -181,6 +185,12 @@ class BeaconAgent:
         # extract what we need for UptimeKuma:
         status = "up"
         kuma_text = ""
+        reboot_required = metrics.get('reboot_required', False)
+        if reboot_required:
+            status = "down"
+            kuma_text += "Host requires a reboot. "
+        else:
+            kuma_text += "Host does not require a reboot. "
 
         cpu_threshold = metrics['cpu_load_percent'] > self.notify_threshold_percent
         memory_threshold = metrics['memory_info']['percent']

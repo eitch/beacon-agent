@@ -7,6 +7,7 @@ Beacon Agent currently implements pushing the status to a [UptimeKuma](https://u
 The Beacon Agent currently has the following features:
 - Read basic system info like CPU load, Memory and Disk usage
 - Check for any required security packages requiring upgrading
+- Check whether a reboot is required via `/var/run/reboot-required` on Debian/Ubuntu systems
 - Read S.M.A.R.T. values of SATA, SCSCI and NVME disks
 - Validate disks are consecutive, i.e. no disk fails completely during system runtime
 - On Docker hosts: Validate all docker containers currently known are in state running

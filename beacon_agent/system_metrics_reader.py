@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import re
 import time
@@ -26,6 +27,10 @@ class SystemMetricsReader:
         self.prev_cpu_times = None
         self.sys_info = {}
         self.last_metrics = {}
+
+    @staticmethod
+    def is_reboot_required():
+        return os.path.isfile('/var/run/reboot-required')
 
     @staticmethod
     def get_disk_usage_from_df():
@@ -209,6 +214,7 @@ class SystemMetricsReader:
             },
             'package_upgrade_count': non_security_count + security_count,
             'package_security_upgrade_count': security_count,
+            'reboot_required': self.is_reboot_required(),
             'memory_info': sys_info['memory_info'],
             'disk_usage': sys_info['disk_usage']
         }
